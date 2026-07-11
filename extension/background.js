@@ -1,3 +1,6 @@
+// Import configuration
+importScripts('config.js');
+
 // In-memory cache to prevent redundant scans and API spamming
 const urlCache = new Map();
 
@@ -38,8 +41,8 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 
     console.log("[PhishGuard] Scanning URL:", url);
 
-    // Call local FastAPI scanning API
-    fetch('http://127.0.0.1:8080/api/v1/scan', {
+    // Call scanning API
+    fetch(`${API_BASE_URL}/api/v1/scan`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

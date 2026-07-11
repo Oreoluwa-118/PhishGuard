@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // Fetch scan report from FastAPI
-            fetch('http://127.0.0.1:8080/api/v1/scan', {
+            fetch(`${API_BASE_URL}/api/v1/scan`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
