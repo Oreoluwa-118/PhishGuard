@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard SOC Command Center</title>
+    <!-- Google Fonts: Outfit & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['Space Grotesk', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f0f3f8',
+                            100: '#dbe3f0',
+                            200: '#b8cbe1',
+                            300: '#8ba7cc',
+                            400: '#587eb3',
+                            500: '#385d94',
+                            600: '#274776',
+                            700: '#1d355c',
+                            800: '#0c192d',
+                            900: '#081120',
+                            950: '#040912',
+                        },
+                        cyan: {
+                            DEFAULT: '#00C2FF',
+                            50: '#e0fbff',
+                            100: '#b3f7ff',
+                            200: '#80f2ff',
+                            300: '#4deaff',
+                            400: '#1ae4ff',
+                            500: '#00C2FF',
+                            600: '#00a3d9',
+                            700: '#007eb3',
+                            800: '#005d8c',
+                            900: '#004166',
+                        },
+                        emerald: {
+                            DEFAULT: '#16C784',
+                            50: '#e5fcf2',
+                            100: '#bbf6de',
+                            200: '#8ef0c8',
+                            300: '#5deab0',
+                            400: '#32e499',
+                            500: '#16C784',
+                            600: '#0fa369',
+                            700: '#0c7d50',
+                            800: '#085737',
+                            900: '#043621',
+                        },
+                        orange: {
+                            DEFAULT: '#F59E0B',
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                            800: '#92400e',
+                            900: '#78350f',
+                        },
+                        red: {
+                            DEFAULT: '#EF4444',
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            200: '#fecaca',
+                            300: '#fca5a5',
+                            400: '#f87171',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            800: '#991b1b',
+                            900: '#7f1d1d',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 6px -1px rgba(0, 0, 0, 0.2), 0 2px 4px -1px rgba(0, 0, 0, 0.1)',
+                        'soft-lg': '0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-color: #081120;
+            --sidebar-bg: #0c192d;
+            --card-bg: #0d1e36;
+            --text-primary: #ffffff;
+            --text-secondary: #8aa1c2;
+            --border-color: #1e2f47;
+            --sidebar-border: #132640;
+            --radial-1: transparent;
+            --radial-2: transparent;
+        }
+        
+        body.light {
+            --bg-color: #f1f5f9;
+            --sidebar-bg: #ffffff;
+            --card-bg: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border-color: #cbd5e1;
+            --sidebar-border: #cbd5e1;
+            --radial-1: transparent;
+            --radial-2: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+        }
+
+        .glass {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Custom progress ring dash */
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Light Mode Overrides */
+        body.light {
+            background-color: var(--bg-color) !important;
+            color: var(--text-primary) !important;
+        }
+        
+        body.light aside {
+            background-color: var(--sidebar-bg) !important;
+            border-color: var(--sidebar-border) !important;
+        }
+        
+        body.light .glass {
+            background: var(--card-bg) !important;
+            border-color: var(--border-color) !important;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03) !important;
+        }
+
+        body.light text, body.light h1, body.light h2, body.light h3, body.light h4, body.light span.text-white, body.light .text-white {
+            color: var(--text-primary) !important;
+        }
+
+        body.light .text-slate-100 {
+            color: var(--text-primary) !important;
+        }
+
+        body.light .text-slate-400, body.light .text-slate-500, body.light .text-slate-600 {
+            color: var(--text-secondary) !important;
+        }
+
+        body.light .border-slate-900, body.light .border-slate-800, body.light .border-slate-800\/80 {
+            border-color: var(--border-color) !important;
+        }
+        
+        body.light .nav-btn:hover {
+            background-color: rgba(0, 194, 255, 0.08) !important;
+            color: #00a3d9 !important;
+        }
+
+        body.light .nav-btn:not(.text-cyan) {
+            color: var(--text-secondary) !important;
+        }
+
+        body.light .nav-btn:not(.text-cyan):hover {
+            color: #00a3d9 !important;
+        }
+
+        body.light input {
+            background-color: rgba(255, 255, 255, 0.9) !important;
+            border-color: var(--border-color) !important;
+            color: var(--text-primary) !important;
+        }
+
+        body.light .bg-slate-900\/40 {
+            background-color: rgba(255, 255, 255, 0.5) !important;
+        }
+        body.light .hover\:bg-slate-900\/60:hover {
+            background-color: rgba(241, 245, 249, 0.8) !important;
+        }
+        body.light .bg-slate-950\/40 {
+            background-color: rgba(241, 245, 249, 0.4) !important;
+        }
+        body.light .border-navy-700, 
+        body.light .border-navy-800, 
+        body.light .border-navy-900, 
+        body.light .border-navy-800\/80 {
+            border-color: var(--border-color) !important;
+        }
+        body.light .divide-navy-800 > :not([hidden]) ~ :not([hidden]) {
+            border-color: var(--border-color) !important;
+        }
+        body.light .bg-navy-850,
+        body.light .bg-navy-900\/30,
+        body.light .bg-navy-900\/40,
+        body.light .bg-navy-950\/40,
+        body.light .bg-navy-950 {
+            background-color: rgba(0, 0, 0, 0.02) !important;
+        }
+        body.light .text-slate-300 {
+            color: var(--text-secondary) !important;
+        }
+    </style>
+</head>
+
+<body class="text-white min-h-screen flex font-sans selection:bg-cyan selection:text-navy-900">
+
+    <!-- Left Sidebar Navigation -->
+    <aside
+        class="w-64 border-r border-navy-800 bg-navy-800 flex flex-col justify-between p-6 shrink-0 h-screen sticky top-0">
+        <div>
+            <!-- Logo Header -->
+            <div class="flex items-center gap-3 mb-10">
+                <div class="p-2 bg-navy-700 border border-navy-600 rounded-xl">
+                    <svg class="w-5 h-5 text-cyan" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                        </path>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-bold text-lg tracking-wider text-white font-mono">PHISH<span
+                            class="text-cyan">GUARD</span></span>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="space-y-1.5" id="nav-links">
+                <button data-target="home-view"
+                    class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-mono text-sm font-semibold transition-all duration-200 text-cyan bg-cyan/10 border-l-2 border-cyan">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+                        </path>
+                    </svg>
+                    Home
+                </button>
+                <button data-target="dashboard-view"
+                    class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-mono text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-white hover:bg-navy-700/50">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Dashboard
+                </button>
+                <button data-target="scanner-view"
+                    class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-mono text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-white hover:bg-navy-700/50">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    URL Scanner
+                </button>
+                <button data-target="history-view"
+                    class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-mono text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-white hover:bg-navy-700/50">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Activity Log
+                </button>
+                <button data-target="admin-view"
+                    class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-mono text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-white hover:bg-navy-700/50">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z">
+                        </path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z">
+                        </path>
+                    </svg>
+                    Admin Panel
+                </button>
+
+                <button data-target="about-view"
+                    class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-mono text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-white hover:bg-navy-700/50">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    About System
+                </button>
+            </nav>
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="border-t border-navy-800 pt-4 flex flex-col gap-3">
+            <button id="theme-toggle" class="flex items-center justify-between w-full px-3 py-2 rounded-xl bg-navy-800 border border-navy-700 hover:bg-navy-700 text-[11px] font-mono text-slate-400 transition-all duration-200">
+                <span class="flex items-center gap-2">
+                    <svg id="theme-sun-icon" class="w-3.5 h-3.5 text-orange" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <svg id="theme-moon-icon" class="w-3.5 h-3.5 text-cyan hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                    <span id="theme-status-text">LIGHT THEME</span>
+                </span>
+                <span class="text-[9px] text-slate-400 bg-navy-950 px-1.5 py-0.5 rounded-xl transition-colors" id="theme-shortcut-badge">Alt+T</span>
+            </button>
+            <div class="flex items-center gap-2 text-xs font-mono">
+                <span class="w-2 h-2 rounded-full bg-emerald animate-ping"></span>
+                <span class="text-slate-400">Node Active (8080)</span>
+            </div>
+            <span class="text-[10px] text-slate-500 font-mono">PhishGuard v1.0.2</span>
+        </div>
+    </aside>
+
+    <!-- Main Workspace Pane -->
+    <main class="flex-grow overflow-y-auto h-screen p-8 md:p-12">
+
+        <!-- View 1: Home View -->
+        <section id="home-view" class="view-container space-y-10">
+            <div class="max-w-3xl">
+                <h1
+                    class="text-4xl md:text-5xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-cyan-300 mb-4">
+                    Real-Time Machine Learning Phishing Detection
+                </h1>
+                <p class="text-slate-400 text-lg leading-relaxed">
+                    Protecting users from digital deception through advanced lexical audits, structural heuristics, and
+                    real-time Random Forest ensemble models.
+                </p>
+            </div>
+
+            <!-- Dashboard Stats Row -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass p-6 rounded-2xl border border-navy-700">
+                    <span class="text-xs font-mono uppercase tracking-wider text-slate-500 block mb-1">Scanning
+                        System</span>
+                    <span class="text-lg font-bold text-white block">Active API Node</span>
+                    <p class="text-xs text-slate-400 mt-2">Low latency (<50ms) classification endpoints configured.</p>
+                </div>
+                <div class="glass p-6 rounded-2xl border border-navy-700">
+                    <span class="text-xs font-mono uppercase tracking-wider text-slate-500 block mb-1">Ensemble
+                        Model</span>
+                    <span class="text-lg font-bold text-cyan block">Random Forest</span>
+                    <p class="text-xs text-slate-400 mt-2">100 estimators fitted with dynamic settings adjustment.</p>
+                </div>
+                <div class="glass p-6 rounded-2xl border border-navy-700 cursor-pointer transition-all duration-300 hover:bg-navy-800/40" onclick="switchView('extension-view')">
+                    <span class="text-xs font-mono uppercase tracking-wider text-slate-500 block mb-1">Web Protection</span>
+                    <div class="flex items-center justify-between">
+                        <span class="text-lg font-bold text-emerald block">Browser Extension</span>
+                        <svg class="w-4 h-4 text-emerald" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2">MV3 agent interceptor monitors URL updates in real-time.</p>
+                    <div class="mt-4 text-xs font-mono font-bold text-emerald hover:text-emerald-300 flex items-center gap-1.5">
+                        <span>Setup Instructions</span>
+                        <span>&rarr;</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CTA Card -->
+            <div
+                class="glass p-8 rounded-2xl border border-navy-700 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+                <div
+                    class="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-cyan/5 to-transparent pointer-events-none">
+                </div>
+                <div class="relative z-10">
+                    <h3 class="text-2xl font-bold text-white mb-2">Audit Suspected Endpoints</h3>
+                    <p class="text-sm text-slate-400 max-w-xl">Run suspicious URLs through our structural matrix
+                        analyzer. Checks dots, hyphens, entropy parameters, and keywords.</p>
+                </div>
+                <button onclick="switchView('scanner-view')"
+                    class="px-6 py-3.5 bg-cyan hover:bg-cyan-600 text-navy-900 font-semibold rounded-xl shadow-soft active:scale-95 transition-all font-mono shrink-0">
+                    Launch Scanner
+                </button>
+            </div>
+        </section>
+
+        <!-- View 2: Dashboard View -->
+        <section id="dashboard-view" class="view-container hidden space-y-8">
+            <div>
+                <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2 font-mono">Threat Analytics Dashboard
+                </h1>
+                <p class="text-sm text-slate-400">Aggregated statistics collected during the active session.</p>
+            </div>
+
+            <!-- Top statistics overview -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="glass p-5 rounded-xl border border-navy-700 text-center">
+                    <span class="text-xs text-slate-500 uppercase tracking-wider">Total Checked</span>
+                    <div class="text-3xl font-extrabold text-white mt-1 font-mono" id="stat-total">0</div>
+                </div>
+                <div class="glass p-5 rounded-xl border border-navy-700 text-center">
+                    <span class="text-xs text-slate-500 uppercase tracking-wider">Phishing Blocked</span>
+                    <div class="text-3xl font-extrabold text-red mt-1 font-mono" id="stat-phishing">0</div>
+                </div>
+                <div class="glass p-5 rounded-xl border border-navy-700 text-center">
+                    <span class="text-xs text-slate-500 uppercase tracking-wider">Safe URLs Allowed</span>
+                    <div class="text-3xl font-extrabold text-emerald mt-1 font-mono" id="stat-safe">0</div>
+                </div>
+                <div class="glass p-5 rounded-xl border border-navy-700 text-center">
+                    <span class="text-xs text-slate-500 uppercase tracking-wider">Avg Latency</span>
+                    <div class="text-3xl font-extrabold text-cyan mt-1 font-mono" id="stat-latency">0 ms</div>
+                </div>
+            </div>
+
+            <!-- Visualization Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Risk Distribution Doughnut Chart -->
+                <div class="glass p-6 rounded-2xl border border-navy-700 flex flex-col justify-between">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4 font-mono">Risk
+                        Distribution</h3>
+                    <div class="relative flex-grow flex items-center justify-center min-h-[160px]">
+                        <canvas id="riskDoughnutChart" class="max-h-[160px] max-w-[160px]"></canvas>
+                        <div id="no-scans-doughnut-msg"
+                            class="absolute inset-0 flex items-center justify-center text-[11px] text-slate-500 text-center font-mono">
+                            No scans recorded</div>
+                    </div>
+                    <div class="flex justify-between text-[11px] font-mono border-t border-navy-800 pt-3 mt-3">
+                        <span class="text-emerald font-bold">Safe: <span id="label-safe-pct">0%</span></span>
+                        <span class="text-red font-bold">Phish: <span id="label-phishing-pct">0%</span></span>
+                    </div>
+                </div>
+
+                <!-- Detection Trend Line Chart -->
+                <div class="glass p-6 rounded-2xl border border-navy-700 flex flex-col justify-between">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4 font-mono">Detection
+                        Trend</h3>
+                    <div class="relative flex-grow flex items-center justify-center min-h-[160px]">
+                        <canvas id="trendLineChart" class="max-h-[160px] w-full" style="display:none;"></canvas>
+                        <div id="no-scans-trend-msg" class="text-[11px] text-slate-500 text-center font-mono">Perform
+                            scans to view trend line</div>
+                    </div>
+                    <div class="text-[10px] text-slate-500 font-mono border-t border-navy-800 pt-3 mt-3 text-right">
+                        Recent threat levels timeline
+                    </div>
+                </div>
+
+                <!-- Latency Monitor -->
+                <div class="glass p-6 rounded-2xl border border-navy-700 flex flex-col justify-between">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4 font-mono">Inference
+                        Latency</h3>
+                    <div class="flex items-end justify-between gap-1.5 h-[160px]" id="latency-bars">
+                        <div
+                            class="w-full h-full flex items-center justify-center text-[11px] text-slate-500 text-center font-mono">
+                            No latency data available</div>
+                    </div>
+                    <div
+                        class="border-t border-navy-800 pt-3 mt-3 flex justify-between text-[10px] text-slate-500 font-mono">
+                        <span>Min: <span id="lat-min">0</span> ms</span>
+                        <span>Max: <span id="lat-max">0</span> ms</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- View 3: Scanner View -->
+        <section id="scanner-view" class="view-container hidden space-y-8">
+            <div>
+                <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2 font-mono">Real-Time URL Audit</h1>
+                <p class="text-sm text-slate-400">Run a complete ML-based lexical inspection on any raw address.</p>
+            </div>
+
+            <!-- Glassmorphism Main Scanner Card -->
+            <div class="glass w-full rounded-2xl p-6 md:p-8 shadow-soft relative">
+                <!-- Scan Form -->
+                <form id="scan-form" class="relative z-10">
+                    <div class="relative flex flex-col md:flex-row gap-4">
+                        <div class="relative flex-grow">
+                            <div
+                                class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1">
+                                    </path>
+                                </svg>
+                            </div>
+                            <input type="text" id="url-input"
+                                placeholder="e.g., http://secure-login-banking-update.xyz/webscr?cmd=login"
+                                class="w-full bg-navy-950 border border-navy-700 text-slate-100 placeholder-slate-500 text-sm rounded-xl py-4 pl-12 pr-4 md:pr-12 focus:outline-none focus:border-cyan focus:ring-1 focus:ring-cyan transition-all duration-300 font-mono"
+                                required>
+                        </div>
+                        <button type="submit" id="scan-button"
+                            class="bg-cyan hover:bg-cyan-600 active:scale-[0.98] text-navy-900 font-semibold px-8 py-4 rounded-xl shadow-soft transition-all duration-300 flex items-center justify-center gap-2 font-mono">
+                            <span>Scan URL</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Loading State (hidden initially) -->
+                <div id="loading-state" class="hidden mt-8 py-10 flex flex-col items-center justify-center text-center">
+                    <div class="relative w-16 h-16 mb-4">
+                        <div class="absolute inset-0 rounded-full border-4 border-navy-800"></div>
+                        <div
+                            class="absolute inset-0 rounded-full border-4 border-cyan border-t-transparent animate-spin">
+                        </div>
+                    </div>
+                    <p id="loading-text" class="text-sm font-mono text-cyan tracking-wider">INITIALIZING ML ENGINES...</p>
+                </div>
+
+                <!-- Error State (hidden initially) -->
+                <div id="error-state"
+                    class="hidden mt-8 p-4 bg-orange/10 border border-orange/30 rounded-xl text-orange flex items-center gap-3">
+                    <svg class="w-6 h-6 flex-shrink-0 text-orange" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                        </path>
+                    </svg>
+                    <div class="text-sm font-mono" id="error-message">Error analyzing URL.</div>
+                </div>
+
+                <!-- Results Section (hidden initially) -->
+                <div id="results-section" class="hidden mt-8 border-t border-navy-800 pt-8">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <!-- Left: Large Verdict Card -->
+                        <div id="verdict-card"
+                            class="lg:col-span-1 rounded-xl p-6 flex flex-col items-center justify-center text-center transition-all duration-300">
+                            <span class="text-xs font-mono uppercase tracking-widest text-slate-400 mb-2">Threat Verdict</span>
+
+                            <!-- Visual Gauge Circle -->
+                            <div class="relative w-40 h-40 flex items-center justify-center mb-4">
+                                <svg class="w-full h-full">
+                                    <circle class="text-navy-800" stroke-width="8" stroke="currentColor"
+                                        fill="transparent" r="70" cx="80" cy="80" />
+                                    <circle id="risk-progress" class="progress-ring__circle transition-all duration-500"
+                                        stroke-width="8" stroke-linecap="round" stroke="currentColor" fill="transparent"
+                                        r="70" cx="80" cy="80" stroke-dasharray="439.8" stroke-dashoffset="439.8" />
+                                </svg>
+                                <div class="absolute flex flex-col items-center justify-center">
+                                    <span id="risk-percentage"
+                                        class="text-3xl font-extrabold font-mono tracking-tighter">0%</span>
+                                    <span class="text-[10px] text-slate-400 uppercase tracking-wide">Threat Score</span>
+                                </div>
+                            </div>
+
+                            <div id="verdict-label"
+                                class="text-lg font-bold tracking-wide uppercase px-6 py-1.5 rounded-xl mb-3 shadow-soft font-mono">
+                                SAFE
+                            </div>
+                            <p id="verdict-desc" class="text-xs text-slate-300 max-w-[200px] leading-relaxed">
+                                URL appears clean.
+                            </p>
+                        </div>
+
+                        <!-- Right/Middle: Features Breakdown -->
+                        <div class="lg:col-span-2">
+                            <h3 class="text-sm font-semibold text-white mb-4 flex items-center gap-2 font-mono">
+                                Lexical Assessment Vector
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="features-grid">
+                                <!-- Dynamic JS inserted features -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- View 4: History View -->
+        <section id="history-view" class="view-container hidden space-y-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2 font-mono">Activity Log</h1>
+                    <p class="text-sm text-slate-400">Scanned history stored persistently in your local browser cache.
+                    </p>
+                </div>
+                <button id="clear-history-btn"
+                    class="px-4 py-2 bg-orange/10 hover:bg-orange/20 text-orange border border-orange/30 rounded-xl text-xs font-mono font-bold transition-all active:scale-95">
+                    Clear Logs
+                </button>
+            </div>
+
+            <!-- Filter scan search -->
+            <div class="glass p-6 rounded-2xl border border-navy-700">
+                <input type="text" id="history-search" placeholder="Filter logs by URL..."
+                    class="w-full bg-navy-950 border border-navy-700 text-slate-100 placeholder-slate-500 text-sm rounded-xl py-3 px-4 focus:outline-none focus:border-cyan transition-all font-mono">
+
+                <div class="overflow-x-auto mt-6">
+                    <table class="w-full text-left text-xs font-mono border-collapse">
+                        <thead>
+                            <tr class="border-b border-navy-800 text-slate-400">
+                                <th class="py-3 px-4">Timestamp</th>
+                                <th class="py-3 px-4">Checked URL</th>
+                                <th class="py-3 px-4 text-center">Threat Score</th>
+                                <th class="py-3 px-4 text-center">Verdict</th>
+                                <th class="py-3 px-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body" class="divide-y divide-navy-800">
+                            <!-- JS populated rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- View 5: Admin Panel View -->
+        <section id="admin-view" class="view-container hidden space-y-8">
+            <div>
+                <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2 font-mono">Admin Settings</h1>
+                <p class="text-sm text-slate-400">Adjust machine learning parameters and perform diagnostic checks.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Left: Threshold Adjuster -->
+                <div class="lg:col-span-2 glass p-6 rounded-2xl border border-navy-700 space-y-6">
+                    <h3 class="text-md font-semibold text-white font-mono flex items-center gap-2">
+                        System Sensitivity Tuning
+                    </h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Tweak the dynamic decision threshold. Changing this settings live-syncs with the FastAPI
+                        backend, updating both web and extension classification rules.
+                    </p>
+
+                    <!-- Slider wrapper -->
+                    <div class="space-y-4 bg-navy-950/40 border border-navy-800 p-6 rounded-xl">
+                        <div class="flex justify-between items-center text-sm font-mono">
+                            <span class="text-slate-300">Decision Threshold</span>
+                            <span class="text-lg font-bold text-cyan" id="threshold-val">0.65</span>
+                        </div>
+                        <input type="range" id="threshold-slider" min="0.10" max="0.95" step="0.05" value="0.65"
+                            class="w-full h-1.5 bg-navy-800 rounded-xl appearance-none cursor-pointer accent-cyan">
+                        <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                            <span>0.10 (High Sensitivity)</span>
+                            <span>0.95 (Low Sensitivity)</span>
+                        </div>
+                    </div>
+
+                    <div
+                        class="p-4 bg-navy-850 border border-navy-700 rounded-xl text-xs text-slate-300 leading-relaxed flex gap-2">
+                        <svg class="w-4 h-4 mt-0.5 shrink-0 text-cyan" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <p>
+                            <strong>Insight:</strong> A threshold of <strong>0.65</strong> is ideal for minimizing false
+                            positives (e.g. flagging legitimate hyphenated links). Set to <strong>0.50</strong> if you
+                            want standard binary classifier parameters.
+                        </p>
+                    </div>
+
+                    <div
+                        class="flex justify-between items-center text-xs font-mono text-slate-500 border-t border-navy-800 pt-4">
+                        <span>Sync State: <span id="sync-status" class="text-emerald font-bold">SAVED</span></span>
+                        <button id="save-threshold-btn"
+                            class="px-4 py-2 bg-cyan hover:bg-cyan-600 text-navy-900 rounded-xl transition-all font-semibold active:scale-95">Sync
+                            Threshold</button>
+                    </div>
+                </div>
+
+                <!-- Right: System Diagnostic Stats -->
+                <div class="glass p-6 rounded-2xl border border-navy-700 space-y-6">
+                    <h3 class="text-md font-semibold text-white font-mono">Diagnostic Panel</h3>
+                    <div class="space-y-4 text-xs font-mono">
+                        <div class="flex justify-between border-b border-navy-800 pb-2.5">
+                            <span class="text-slate-500">Backend API</span>
+                            <span class="text-emerald font-bold">FastAPI / Uvicorn</span>
+                        </div>
+                        <div class="flex justify-between border-b border-navy-800 pb-2.5">
+                            <span class="text-slate-500">Classifier</span>
+                            <span id="classifier-name" class="text-white">Loading...</span>
+                        </div>
+                        <div class="flex justify-between border-b border-navy-800 pb-2.5">
+                            <span class="text-slate-500">Scaler</span>
+                            <span class="text-white">StandardScaler</span>
+                        </div>
+                        <div class="flex justify-between border-b border-navy-800 pb-2.5">
+                            <span class="text-slate-500">Feature Count</span>
+                            <span class="text-white">18 Audited Nodes</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Host Socket</span>
+                            <span class="text-cyan">127.0.0.1:8080</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- View 5.5: Extension Guide View -->
+        <section id="extension-view" class="view-container hidden space-y-8 max-w-4xl">
+            <div>
+                <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2 font-mono">Browser Extension Setup</h1>
+                <p class="text-sm text-slate-400">Integrate real-time PhishGuard protection directly into your browsing sessions.</p>
+            </div>
+
+            <!-- Main Setup Content -->
+            <div class="glass p-6 md:p-8 rounded-2xl border border-navy-700 space-y-8">
+                <!-- Overview Row -->
+                <div class="flex flex-col md:flex-row gap-6 items-start pb-6 border-b border-navy-800">
+                    <div class="p-4 bg-navy-800 border border-navy-750 rounded-2xl shrink-0">
+                        <svg class="w-8 h-8 text-cyan" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white mb-2 font-mono">Chrome / Edge / Brave Extension</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed mb-4">
+                            The PhishGuard browser extension runs as a background script. As you navigate, it intercepts web traffic, extracts lexical and structural indicators, queries the running **Random Forest** API, and displays a warning block if a link matches our security model.
+                        </p>
+                        <a href="/api/v1/download-extension" download
+                            class="inline-flex items-center gap-2 px-4 py-2.5 bg-cyan hover:bg-cyan-600 text-navy-900 text-xs font-bold font-mono rounded-xl shadow-soft active:scale-95 transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            Download Extension Bundle (ZIP)
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Installation Steps Grid -->
+                <div class="space-y-6">
+                    <h4 class="text-sm font-semibold text-white font-mono uppercase tracking-wider">Step-by-Step Installation</h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Step 1 -->
+                        <div class="p-5 rounded-xl border border-navy-800 bg-navy-900/40 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-mono font-bold text-cyan uppercase tracking-widest">Step 01</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-cyan"></span>
+                            </div>
+                            <h5 class="text-xs font-bold text-slate-200 font-mono">Download and Extract ZIP</h5>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                Click the <strong>"Download Extension Bundle"</strong> button above to download the ZIP file, then extract it to a folder on your computer.
+                            </p>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div class="p-5 rounded-xl border border-navy-800 bg-navy-900/40 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-mono font-bold text-cyan uppercase tracking-widest">Step 02</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-cyan"></span>
+                            </div>
+                            <h5 class="text-xs font-bold text-slate-200 font-mono">Open Extensions Page</h5>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                Open a browser tab and navigate to:
+                                <code class="bg-navy-950 px-1.5 py-0.5 rounded text-cyan font-mono text-[10px] select-all">chrome://extensions/</code> 
+                                (or <code class="bg-navy-950 px-1.5 py-0.5 rounded text-cyan font-mono text-[10px] select-all">edge://extensions/</code> for Microsoft Edge).
+                            </p>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div class="p-5 rounded-xl border border-navy-800 bg-navy-900/40 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-mono font-bold text-cyan uppercase tracking-widest">Step 03</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-cyan"></span>
+                            </div>
+                            <h5 class="text-xs font-bold text-slate-200 font-mono">Enable Developer Mode</h5>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                Locate the <strong>"Developer mode"</strong> toggle switch in the top-right corner of the Extensions dashboard and switch it <strong>ON</strong>.
+                            </p>
+                        </div>
+
+                        <!-- Step 4 -->
+                        <div class="p-5 rounded-xl border border-navy-800 bg-navy-900/40 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-mono font-bold text-cyan uppercase tracking-widest">Step 04</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-cyan"></span>
+                            </div>
+                            <h5 class="text-xs font-bold text-slate-200 font-mono">Load Unpacked Extension</h5>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                Click the <strong>"Load unpacked"</strong> button in the top-left corner. In the file explorer, navigate to and select the extracted <strong>"extension"</strong> folder.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Connection Test -->
+                <div class="p-4 bg-emerald-950/10 border border-emerald-900/20 rounded-xl flex gap-3 items-start">
+                    <svg class="w-5 h-5 text-emerald shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <div class="space-y-1">
+                        <span class="text-xs font-bold text-emerald font-mono uppercase block">Status Check</span>
+                        <p class="text-[11px] text-slate-400 leading-relaxed">
+                            Once loaded, pin the extension. It will auto-connect to the active scanning API node at <code class="text-emerald font-mono">127.0.0.1:8080</code>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- View 6: About View -->
+        <section id="about-view" class="view-container hidden space-y-8 max-w-4xl">
+            <div>
+                <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2 font-mono">PhishGuard Methodology</h1>
+                <p class="text-sm text-slate-400">How the machine learning model interprets raw web links.</p>
+            </div>
+
+            <!-- Features explanation grid -->
+            <div class="glass p-6 rounded-2xl border border-navy-700 space-y-6">
+                <h3 class="text-lg font-bold text-white font-mono">The 18 Audited Features</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-slate-300">
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">1. URL Length</strong>
+                        <p class="text-slate-400">Phishing URLs use long paths to hide domains or append parameters.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">2. Hostname Length</strong>
+                        <p class="text-slate-400">Subdomains and mimicking text increase host name character lengths.
+                        </p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">3. Dots Count</strong>
+                        <p class="text-slate-400">Multiple dots suggest subfolders masking as subdomain roots.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">4. Hyphens Count</strong>
+                        <p class="text-slate-400">Legitimate domains rarely contain multiple dashes or hyphens.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">5. Redirect Tokens (@)</strong>
+                        <p class="text-slate-400">The presence of '@' redirects standard browsing agents past
+                            pre-strings.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">6. IP Address Host</strong>
+                        <p class="text-slate-400">Hosting directly on an IPv4/IPv6 address bypasses standard DNS
+                            registration checks.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">7. Subdomains Count</strong>
+                        <p class="text-slate-400">Dozens of subdomain segments are compiled to look like authentic
+                            links.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">8. SSL Connection Check</strong>
+                        <p class="text-slate-400">HTTP links asking for login details trigger an elevated threat
+                            warning.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">9. Directory Slashes</strong>
+                        <p class="text-slate-400">A high slash count indicates complex folders created to hide fake
+                            portals.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">10. Phishing keywords</strong>
+                        <p class="text-slate-400">Matches domain names against threat tokens like 'paypal', 'banking',
+                            'secure', etc.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">11. Domain Age (Days)</strong>
+                        <p class="text-slate-400">Newly created domains (&lt; 180 days) are highly correlated with phishing campaigns.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">12. WHOIS Record Presence</strong>
+                        <p class="text-slate-400">Missing or private WHOIS details might hide owner identity, indicating elevated risk.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">13. Digit Count</strong>
+                        <p class="text-slate-400">Excessive numeric characters are common in deceptive domains.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">14. Special Characters</strong>
+                        <p class="text-slate-400">Count of hyphens, underscores, at symbols, and query delimiters.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">15. Shannon Entropy</strong>
+                        <p class="text-slate-400">Measures domain name randomness. High entropy suggests algorithmic generation.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">16. Brand Impersonation</strong>
+                        <p class="text-slate-400">Checks if a protected brand name is present but root domain is mismatched.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">17. Path Length</strong>
+                        <p class="text-slate-400">Obfuscated paths hide credential redirection portals.</p>
+                    </div>
+                    <div class="border-l-2 border-cyan pl-4 space-y-1">
+                        <strong class="text-white font-mono block">18. Token Count</strong>
+                        <p class="text-slate-400">Separated words (tokens) help check for keyword stuffing.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ML model metadata -->
+            <div class="glass p-6 rounded-2xl border border-navy-700 space-y-4">
+                <h3 class="text-lg font-bold text-white font-mono">Classifier Modeling</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    PhishGuard uses a Random Forest Ensemble model from scikit-learn. Decision trees evaluate split
+                    metrics at each node. Standardizing numerical values via a StandardScaler ensures feature variance
+                    doesn't bias the tree splits, maintaining inference latency under 50ms.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Script Routing & Logic -->
+    <script>
+        // SPA Routing
+        function switchView(targetId) {
+            // Toggle active styles on sidebar buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.getAttribute('data-target') === targetId) {
+                    btn.className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-mono text-sm font-semibold transition-all duration-200 text-cyan bg-cyan/10 border-l-2 border-cyan";
+                } else {
+                    btn.className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-mono text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-white hover:bg-navy-700/50";
+                }
+            });
+
+            // Toggle view containers
+            document.querySelectorAll('.view-container').forEach(view => {
+                if (view.id === targetId) {
+                    view.classList.remove('hidden');
+                } else {
+                    view.classList.add('hidden');
+                }
+            });
+
+            // Refresh view stats if entering Dashboard or History
+            if (targetId === 'dashboard-view') {
+                updateDashboardStats();
+            } else if (targetId === 'history-view') {
+                renderHistoryTable();
+            }
+        }
+
+        // Attach listeners to sidebar nav buttons
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-target');
+                switchView(target);
+            });
+        });
+
+        // ------------------ History & LocalStorage Logic ------------------
+        let scanHistory = JSON.parse(localStorage.getItem('phishguard_scans')) || [];
+
+        function saveScanToHistory(result) {
+            const scanItem = {
+                timestamp: new Date().toLocaleString(),
+                url: result.url,
+                risk_score: result.risk_score,
+                label: result.label
+            };
+            scanHistory.unshift(scanItem);
+            localStorage.setItem('phishguard_scans', JSON.stringify(scanHistory));
+        }
+
+        function renderHistoryTable(filterText = '') {
+            const tbody = document.getElementById('history-table-body');
+            tbody.innerHTML = '';
+
+            const filteredHistory = scanHistory.filter(item =>
+                item.url.toLowerCase().includes(filterText.toLowerCase())
+            );
+
+            if (filteredHistory.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-slate-500 font-mono">
+                            No matching scans found.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filteredHistory.forEach((item, index) => {
+                const isPhishing = item.label === "Phishing";
+                const scorePercent = Math.round(item.risk_score * 100);
+
+                const badgeClass = isPhishing
+                    ? "text-red bg-red/10 border border-red/20"
+                    : "text-emerald bg-emerald/10 border border-emerald/20";
+
+                const row = document.createElement('tr');
+                row.className = "border-b border-navy-800 hover:bg-navy-800/30 transition-colors";
+                row.innerHTML = `
+                    <td class="py-3 px-4 text-slate-500 font-mono text-[11px] whitespace-nowrap">${item.timestamp}</td>
+                    <td class="py-3 px-4 font-mono truncate max-w-xs text-slate-300 select-all" title="${item.url}">${item.url}</td>
+                    <td class="py-3 px-4 text-center font-mono font-bold text-slate-100">${scorePercent}%</td>
+                    <td class="py-3 px-4 text-center">
+                        <span class="px-2 py-0.5 rounded-xl font-bold text-[10px] uppercase ${badgeClass}">
+                            ${item.label}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick="triggerRescan('${encodeURIComponent(item.url)}')" class="text-cyan hover:text-cyan-300 font-semibold underline text-[11px] focus:outline-none">Scan Again</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function triggerRescan(encodedUrl) {
+            const url = decodeURIComponent(encodedUrl);
+            switchView('scanner-view');
+            document.getElementById('url-input').value = url;
+            document.getElementById('scan-form').dispatchEvent(new Event('submit'));
+        }
+
+        // Clear History
+        document.getElementById('clear-history-btn').addEventListener('click', () => {
+            if (confirm("Are you sure you want to delete all historical logs?")) {
+                scanHistory = [];
+                localStorage.removeItem('phishguard_scans');
+                renderHistoryTable();
+            }
+        });
+
+        // Search History
+        document.getElementById('history-search').addEventListener('input', (e) => {
+            renderHistoryTable(e.target.value);
+        });
+
+        // ------------------ Dashboard Stats Logic ------------------
+        let latencies = [];
+        let riskDoughnutChart = null;
+        let trendLineChart = null;
+
+        function updateDashboardStats() {
+            const total = scanHistory.length;
+            const phishing = scanHistory.filter(s => s.label === "Phishing").length;
+            const safe = total - phishing;
+
+            // Latency aggregation
+            let avgLatency = 0;
+            if (latencies.length > 0) {
+                const sum = latencies.reduce((a, b) => a + b, 0);
+                avgLatency = Math.round(sum / latencies.length);
+            }
+
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-phishing').innerText = phishing;
+            document.getElementById('stat-safe').innerText = safe;
+            document.getElementById('stat-latency').innerText = `${avgLatency} ms`;
+
+            // Doughnut / Pie Chart rendering
+            const safePct = total > 0 ? Math.round((safe / total) * 100) : 0;
+            const phishPct = total > 0 ? Math.round((phishing / total) * 100) : 0;
+
+            document.getElementById('label-safe-pct').innerText = `${safePct}%`;
+            document.getElementById('label-phishing-pct').innerText = `${phishPct}%`;
+
+            const doughnutCanvas = document.getElementById('riskDoughnutChart');
+            const noDoughnutMsg = document.getElementById('no-scans-doughnut-msg');
+
+            if (total === 0) {
+                doughnutCanvas.style.display = 'none';
+                noDoughnutMsg.style.display = 'flex';
+            } else {
+                doughnutCanvas.style.display = 'block';
+                noDoughnutMsg.style.display = 'none';
+
+                const isLight = document.body.classList.contains('light');
+                const doughnutBorder = isLight ? '#ffffff' : '#0d1e36';
+                const ctx = doughnutCanvas.getContext('2d');
+                if (!riskDoughnutChart) {
+                    riskDoughnutChart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Safe', 'Phishing'],
+                            datasets: [{
+                                data: [safe, phishing],
+                                backgroundColor: ['#16C784', '#EF4444'],
+                                borderColor: doughnutBorder,
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            cutout: '70%'
+                        }
+                    });
+                } else {
+                    riskDoughnutChart.data.datasets[0].borderColor = doughnutBorder;
+                    riskDoughnutChart.data.datasets[0].data = [safe, phishing];
+                    riskDoughnutChart.update();
+                }
+            }
+
+            // Detection Trend Line Chart rendering
+            const trendCanvas = document.getElementById('trendLineChart');
+            const noTrendMsg = document.getElementById('no-scans-trend-msg');
+
+            if (total === 0) {
+                trendCanvas.style.display = 'none';
+                noTrendMsg.style.display = 'flex';
+            } else {
+                trendCanvas.style.display = 'block';
+                noTrendMsg.style.display = 'none';
+
+                // Extract last 7 scans in chronological order (oldest to newest)
+                const timelineData = scanHistory.slice(0, 7).reverse();
+                const labels = timelineData.map((_, i) => `#${i + 1}`);
+                const dataValues = timelineData.map(item => Math.round(item.risk_score * 100));
+
+                const isLight = document.body.classList.contains('light');
+                const textColor = isLight ? '#475569' : '#8aa1c2';
+                const gridColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.03)';
+                const pointBorderColor = isLight ? '#ffffff' : '#081120';
+                const ctx = trendCanvas.getContext('2d');
+                if (!trendLineChart) {
+                    trendLineChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Threat Risk %',
+                                data: dataValues,
+                                borderColor: '#00C2FF',
+                                backgroundColor: 'rgba(0, 194, 255, 0.1)',
+                                fill: true,
+                                tension: 0.4,
+                                borderWidth: 2,
+                                pointBackgroundColor: '#00C2FF',
+                                pointBorderColor: pointBorderColor,
+                                pointBorderWidth: 1.5,
+                                pointRadius: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { color: textColor, font: { family: 'Space Grotesk', size: 9 } }
+                                },
+                                y: {
+                                    min: 0,
+                                    max: 100,
+                                    grid: { color: gridColor },
+                                    ticks: { color: textColor, font: { family: 'Space Grotesk', size: 9 } }
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    trendLineChart.data.labels = labels;
+                    trendLineChart.data.datasets[0].data = dataValues;
+                    trendLineChart.data.datasets[0].pointBorderColor = pointBorderColor;
+                    trendLineChart.options.scales.x.ticks.color = textColor;
+                    trendLineChart.options.scales.y.ticks.color = textColor;
+                    trendLineChart.options.scales.y.grid.color = gridColor;
+                    trendLineChart.update();
+                }
+            }
+
+            // Update Latency bars
+            const latencyBars = document.getElementById('latency-bars');
+            latencyBars.innerHTML = '';
+            if (latencies.length === 0) {
+                latencyBars.innerHTML = `<div class="w-full h-full flex items-center justify-center text-[11px] text-slate-500 text-center font-mono">No latency data available</div>`;
+                document.getElementById('lat-min').innerText = 0;
+                document.getElementById('lat-max').innerText = 0;
+            } else {
+                const maxLat = Math.max(...latencies);
+                const minLat = Math.min(...latencies);
+                document.getElementById('lat-min').innerText = Math.round(minLat);
+                document.getElementById('lat-max').innerText = Math.round(maxLat);
+
+                const lastTen = latencies.slice(-10);
+                lastTen.forEach(lat => {
+                    const barHeight = maxLat > 0 ? (lat / maxLat) * 100 : 0;
+                    const bar = document.createElement('div');
+                    bar.className = "flex-grow bg-cyan/35 hover:bg-cyan rounded-t transition-all duration-300";
+                    bar.style.height = `${Math.max(8, barHeight)}%`;
+                    bar.title = `${Math.round(lat)} ms`;
+                    latencyBars.appendChild(bar);
+                });
+            }
+        }
+
+        // ------------------ Admin Settings Logic ------------------
+        const thresholdSlider = document.getElementById('threshold-slider');
+        const thresholdVal = document.getElementById('threshold-val');
+        const syncStatus = document.getElementById('sync-status');
+        const saveThresholdBtn = document.getElementById('save-threshold-btn');
+
+        // Fetch settings from API on load
+        function fetchSystemSettings() {
+            fetch('/api/v1/settings')
+                .then(res => res.json())
+                .then(data => {
+                    thresholdSlider.value = data.threshold;
+                    thresholdVal.innerText = data.threshold.toFixed(2);
+                    if (data.model_name) {
+                        document.getElementById('classifier-name').innerText = data.model_name;
+                    }
+                })
+                .catch(err => console.error("Error loading settings:", err));
+        }
+
+        // Drag update slider text
+        thresholdSlider.addEventListener('input', (e) => {
+            thresholdVal.innerText = parseFloat(e.target.value).toFixed(2);
+            syncStatus.innerText = "UNSAVED CHANGES";
+            syncStatus.className = "text-orange font-bold";
+        });
+
+        // Trigger settings sync post release
+        thresholdSlider.addEventListener('change', syncThreshold);
+        saveThresholdBtn.addEventListener('click', syncThreshold);
+
+        function syncThreshold() {
+            const val = parseFloat(thresholdSlider.value);
+
+            syncStatus.innerText = "SYNCING...";
+            syncStatus.className = "text-cyan font-bold";
+
+            fetch('/api/v1/settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ threshold: val })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    syncStatus.innerText = "SAVED";
+                    syncStatus.className = "text-emerald font-bold";
+                    thresholdSlider.value = data.threshold;
+                    thresholdVal.innerText = data.threshold.toFixed(2);
+                })
+                .catch(err => {
+                    console.error(err);
+                    syncStatus.innerText = "SYNC FAILED";
+                    syncStatus.className = "text-orange font-bold";
+                });
+        }
+
+        // ------------------ Scanner Core Logic ------------------
+        const scanForm = document.getElementById('scan-form');
+        const urlInput = document.getElementById('url-input');
+        const scanButton = document.getElementById('scan-button');
+        const loadingState = document.getElementById('loading-state');
+        const loadingText = document.getElementById('loading-text');
+        const errorState = document.getElementById('error-state');
+        const errorMessage = document.getElementById('error-message');
+        const resultsSection = document.getElementById('results-section');
+
+        // Circular progress configuration
+        const circle = document.getElementById('risk-progress');
+        const radius = circle.r.baseVal.value;
+        const circumference = radius * 2 * Math.PI;
+        circle.style.strokeDasharray = `${circumference} ${circumference}`;
+
+        function setProgress(percent) {
+            const offset = circumference - (percent / 100 * circumference);
+            circle.style.strokeDashoffset = offset;
+        }
+
+        const loadingStages = [
+            "INITIALIZING ML MATRIX...",
+            "EXTRACTING LEXICAL VECTORS...",
+            "INSPECTING SSL PORT...",
+            "DETERMINING ENSEMBLE VERDICT..."
+        ];
+
+        let stageIndex = 0;
+        let loadingTimer = null;
+
+        function startLoadingAnimation() {
+            stageIndex = 0;
+            loadingText.innerText = loadingStages[stageIndex];
+            loadingTimer = setInterval(() => {
+                stageIndex = (stageIndex + 1) % loadingStages.length;
+                loadingText.innerText = loadingStages[stageIndex];
+            }, 550);
+        }
+
+        function stopLoadingAnimation() {
+            if (loadingTimer) {
+                clearInterval(loadingTimer);
+                loadingTimer = null;
+            }
+        }
+
+        const featureMetaData = {
+            url_length: { name: "URL Length", desc: "Long parameters hide malicious host segments." },
+            hostname_length: { name: "Hostname Length", desc: "Mimicked portals contain extended characters." },
+            num_dots: { name: "Dots", desc: "Excessive dot depth masking as root names." },
+            num_hyphens: { name: "Hyphens", desc: "Multiple hyphens are rare in trusted hosts." },
+            has_at_symbol: { name: "Includes '@'", desc: "Forces browser client past pre-strings." },
+            is_ip: { name: "IP Endpoint", desc: "Bypasses standard domain registrar safety grids." },
+            num_subdomains: { name: "Subdomains Depth", desc: "Fake root directories mimicking login portals." },
+            is_https: { name: "HTTPS Enabled", desc: "Secured protocol checks (HTTP increases risk)." },
+            num_slashes: { name: "Path Depth", desc: "Deeper directories suggest buried phishing portals." },
+            suspicious_word_count: { name: "Suspicious Words", desc: "Stacking credential terms (e.g., login, verify) increases risk." },
+            digit_count: { name: "Digit Count", desc: "Excessive numeric characters are common in deceptive domains." },
+            special_char_count: { name: "Special Characters", desc: "Count of hyphens, underscores, at symbols, and query delimiters." },
+            entropy: { name: "Shannon Entropy", desc: "Measures domain name randomness. High entropy suggests algorithmic generation." },
+            brand_mismatch: { name: "Brand Impersonation", desc: "Checks if a protected brand name is present but root domain is mismatched." },
+            path_length: { name: "Path Length", desc: "Obfuscated paths hide credential redirection portals." },
+            num_tokens: { name: "Token Count", desc: "Separated words (tokens) help check for keyword stuffing." },
+            domain_age_days: { name: "Domain Age (Days)", desc: "Phishing domains are typically very new (< 365 days)." },
+            has_whois: { name: "WHOIS Record", desc: "Valid WHOIS registration details found." }
+        };
+
+        scanForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rawUrl = urlInput.value.trim();
+            if (!rawUrl) return;
+
+            errorState.classList.add('hidden');
+            resultsSection.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+            scanButton.disabled = true;
+
+            startLoadingAnimation();
+
+            try {
+                const response = await fetch('/api/v1/scan', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url: rawUrl })
+                });
+
+                if (!response.ok) {
+                    const errBody = await response.json();
+                    throw new Error(errBody.detail || "Server API pipeline error.");
+                }
+
+                const result = await response.json();
+
+                // Track latency and history
+                latencies.push(result.latency_ms);
+                saveScanToHistory(result);
+
+                // Render UI
+                renderResults(result);
+
+            } catch (error) {
+                console.error("Scan error:", error);
+                errorMessage.innerText = error.message || "Network issue connecting to server.";
+                errorState.classList.remove('hidden');
+            } finally {
+                stopLoadingAnimation();
+                loadingState.classList.add('hidden');
+                scanButton.disabled = false;
+            }
+        });
+
+        function renderResults(result) {
+            const isPhishing = result.label === "Phishing";
+            const scorePercent = Math.round(result.risk_score * 100);
+
+            const verdictCard = document.getElementById('verdict-card');
+            const verdictLabel = document.getElementById('verdict-label');
+            const verdictDesc = document.getElementById('verdict-desc');
+            const riskPercentageElement = document.getElementById('risk-percentage');
+
+            riskPercentageElement.innerText = `${scorePercent}%`;
+
+            if (isPhishing) {
+                verdictCard.className = "lg:col-span-1 rounded-xl p-6 flex flex-col items-center justify-center text-center transition-all duration-300 bg-red/10 border border-red/35";
+                verdictLabel.className = "text-md font-bold tracking-wide uppercase px-6 py-1.5 rounded-xl mb-3 shadow-soft font-mono bg-red text-white border border-red/60";
+                verdictLabel.innerText = "PHISHING DETECTED";
+                verdictDesc.innerText = "Do not trust or enter security credentials on this webpage.";
+                circle.className.baseVal = "progress-ring__circle text-red";
+            } else {
+                verdictCard.className = "lg:col-span-1 rounded-xl p-6 flex flex-col items-center justify-center text-center transition-all duration-300 bg-emerald/5 border border-emerald/20";
+                verdictLabel.className = "text-md font-bold tracking-wide uppercase px-6 py-1.5 rounded-xl mb-3 shadow-soft font-mono bg-emerald text-white border border-emerald/50";
+                verdictLabel.innerText = "SAFE DOMAIN";
+                verdictDesc.innerText = "No critical threat markers identified.";
+                circle.className.baseVal = "progress-ring__circle text-emerald";
+            }
+
+            setProgress(scorePercent);
+
+            // Populate features grid
+            const featuresGrid = document.getElementById('features-grid');
+            featuresGrid.innerHTML = '';
+
+            Object.entries(result.features).forEach(([key, val]) => {
+                const meta = featureMetaData[key] || { name: key, desc: "" };
+                let valText = val;
+                let badgeText = "Normal";
+                let badgeClass = "bg-navy-950 text-slate-400 border border-navy-800";
+
+                // Highlight feature alerts - Orange only for warnings, Red only for Phishing Verdict
+                if (key === 'url_length' && val > 55) {
+                    badgeText = "Suspect";
+                    badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                } else if (key === 'hostname_length' && val > 28) {
+                    badgeText = "Long Host";
+                    badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                } else if (key === 'num_dots' && val >= 3) {
+                    badgeText = "High Dots";
+                    badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                } else if (key === 'num_hyphens' && val >= 2) {
+                    badgeText = "Multiple";
+                    badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                } else if (key === 'has_at_symbol' && val === 1) {
+                    badgeText = "Critical Alert";
+                    badgeClass = "bg-orange text-navy-900 font-bold";
+                } else if (key === 'is_ip' && val === 1) {
+                    badgeText = "Critical IP";
+                    badgeClass = "bg-orange text-navy-900 font-bold";
+                } else if (key === 'num_subdomains' && val >= 2) {
+                    badgeText = "Deep";
+                    badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                } else if (key === 'is_https') {
+                    valText = val === 1 ? "Yes" : "No";
+                    badgeText = val === 1 ? "SSL Secured" : "No SSL";
+                    badgeClass = val === 1
+                        ? "bg-emerald/10 text-emerald border border-emerald/25"
+                        : "bg-orange/10 text-orange border border-orange/25";
+                } else if (key === 'suspicious_word_count') {
+                    valText = val;
+                    if (val >= 2) {
+                        badgeText = "High Count";
+                        badgeClass = "bg-orange/20 text-orange border border-orange/40";
+                    } else if (val === 1) {
+                        badgeText = "Match";
+                        badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                    }
+                } else if (key === 'brand_mismatch' && val === 1) {
+                    valText = "Mismatch";
+                    badgeText = "Impersonation";
+                    badgeClass = "bg-orange text-navy-900 font-bold";
+                } else if (key === 'entropy') {
+                    valText = val;
+                    if (val >= 4.0) {
+                        badgeText = "High Random";
+                        badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                    } else {
+                        badgeText = "Structured";
+                        badgeClass = "bg-emerald/10 text-emerald border border-emerald/25";
+                    }
+                } else if (key === 'digit_count' && val >= 3) {
+                    badgeText = "High Digits";
+                    badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                } else if (key === 'special_char_count' && val >= 5) {
+                    badgeText = "High Count";
+                    badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                } else if (key === 'domain_age_days') {
+                    if (result.features.has_whois === 0) {
+                        valText = "N/A";
+                        badgeText = "No WHOIS";
+                        badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                    } else if (val < 180) {
+                        valText = val;
+                        badgeText = "Very New";
+                        badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                    } else if (val < 365) {
+                        valText = val;
+                        badgeText = "Recent";
+                        badgeClass = "bg-orange/10 text-orange border border-orange/25";
+                    } else {
+                        valText = val;
+                        badgeText = "Established";
+                        badgeClass = "bg-emerald/10 text-emerald border border-emerald/25";
+                    }
+                } else if (key === 'has_whois') {
+                    valText = val === 1 ? "Active" : "None";
+                    badgeText = val === 1 ? "Found" : "Missing";
+                    badgeClass = val === 1
+                        ? "bg-emerald/10 text-emerald border border-emerald/25"
+                        : "bg-orange/10 text-orange border border-orange/25";
+                }
+
+                const card = document.createElement('div');
+                card.className = "p-4 rounded-xl border border-navy-800 bg-navy-900/30 flex flex-col justify-between gap-1 transition-all duration-300 hover:border-navy-700";
+                card.innerHTML = `
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-xs font-semibold text-slate-400 tracking-wide">${meta.name}</span>
+                        <span class="text-[9px] px-2 py-0.5 rounded-xl font-mono font-medium ${badgeClass}">${badgeText}</span>
+                    </div>
+                    <div class="text-lg font-mono font-bold text-white mt-1">${valText}</div>
+                    <span class="text-[10px] text-slate-400 leading-tight">${meta.desc}</span>
+                `;
+                featuresGrid.appendChild(card);
+            });
+
+            resultsSection.classList.remove('hidden');
+        }
+
+        // Initialize view states
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchSystemSettings();
+            switchView('home-view');
+        });
+
+        // ------------------ Theme Toggle Logic ------------------
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeStatusText = document.getElementById('theme-status-text');
+        const sunIcon = document.getElementById('theme-sun-icon');
+        const moonIcon = document.getElementById('theme-moon-icon');
+        const shortcutBadge = document.getElementById('theme-shortcut-badge');
+
+        function updateChartsTheme() {
+            const isLight = document.body.classList.contains('light');
+            const textColor = isLight ? '#475569' : '#8aa1c2';
+            const gridColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.03)';
+            const pointBorderColor = isLight ? '#ffffff' : '#081120';
+            const doughnutBorder = isLight ? '#ffffff' : '#0d1e36';
+
+            if (trendLineChart) {
+                trendLineChart.options.scales.x.ticks.color = textColor;
+                trendLineChart.options.scales.y.ticks.color = textColor;
+                trendLineChart.options.scales.y.grid.color = gridColor;
+                trendLineChart.data.datasets[0].pointBorderColor = pointBorderColor;
+                trendLineChart.update();
+            }
+            if (riskDoughnutChart) {
+                riskDoughnutChart.data.datasets[0].borderColor = doughnutBorder;
+                riskDoughnutChart.update();
+            }
+        }
+
+        function setTheme(isLight) {
+            if (isLight) {
+                document.body.classList.add('light');
+                themeStatusText.innerText = "DARK SOC THEME";
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+                if (shortcutBadge) {
+                    shortcutBadge.className = "text-[9px] text-slate-500 bg-slate-200 px-1.5 py-0.5 rounded-xl";
+                }
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.body.classList.remove('light');
+                themeStatusText.innerText = "LIGHT THEME";
+                sunIcon.sunIcon = sunIcon; // keep logic clean
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+                if (shortcutBadge) {
+                    shortcutBadge.className = "text-[9px] text-slate-400 bg-navy-950 px-1.5 py-0.5 rounded-xl";
+                }
+                localStorage.setItem('theme', 'dark');
+            }
+            updateChartsTheme();
+        }
+
+        // Initial setup based on localStorage
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light') {
+            setTheme(true);
+        } else {
+            setTheme(false);
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const isLightActive = document.body.classList.contains('light');
+            setTheme(!isLightActive);
+        });
+
+        // Hotkey trigger: Alt + T
+        document.addEventListener('keydown', (e) => {
+            if (e.altKey && e.key.toLowerCase() === 't') {
+                e.preventDefault();
+                const isLightActive = document.body.classList.contains('light');
+                setTheme(!isLightActive);
+            }
+        });
+    </script>
+</body>
+
+</html>
