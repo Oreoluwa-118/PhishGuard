@@ -324,11 +324,6 @@
                 </span>
                 <span class="text-[9px] text-slate-400 bg-navy-950 px-1.5 py-0.5 rounded-xl transition-colors" id="theme-shortcut-badge">Alt+T</span>
             </button>
-            <div class="flex items-center gap-2 text-xs font-mono">
-                <span class="w-2 h-2 rounded-full bg-emerald animate-ping"></span>
-                <span class="text-slate-400">Node Active (8080)</span>
-            </div>
-            <span class="text-[10px] text-slate-500 font-mono">PhishGuard v1.0.2</span>
         </div>
     </aside>
 
@@ -340,27 +335,20 @@
             <div class="max-w-3xl">
                 <h1
                     class="text-4xl md:text-5xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-cyan-300 mb-4">
-                    Real-Time Machine Learning Phishing Detection
+                    Real-Time Phishing Detection Through Machine Learning
                 </h1>
                 <p class="text-slate-400 text-lg leading-relaxed">
-                    Protecting users from digital deception through advanced lexical audits, structural heuristics, and
-                    real-time Random Forest ensemble models.
+                    A robust security solution designed to analyze and neutralize phishing threats. By evaluating structural features, brand impersonation cues, and registration age, PhishGuard provides instant risk assessments to stop cyber attacks before they reach your browser.
                 </p>
             </div>
 
             <!-- Dashboard Stats Row -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="glass p-6 rounded-2xl border border-navy-700">
                     <span class="text-xs font-mono uppercase tracking-wider text-slate-500 block mb-1">Scanning
                         System</span>
                     <span class="text-lg font-bold text-white block">Active API Node</span>
                     <p class="text-xs text-slate-400 mt-2">Low latency (<50ms) classification endpoints configured.</p>
-                </div>
-                <div class="glass p-6 rounded-2xl border border-navy-700">
-                    <span class="text-xs font-mono uppercase tracking-wider text-slate-500 block mb-1">Ensemble
-                        Model</span>
-                    <span class="text-lg font-bold text-cyan block">Random Forest</span>
-                    <p class="text-xs text-slate-400 mt-2">100 estimators fitted with dynamic settings adjustment.</p>
                 </div>
                 <div class="glass p-6 rounded-2xl border border-navy-700 cursor-pointer transition-all duration-300 hover:bg-navy-800/40" onclick="switchView('extension-view')">
                     <span class="text-xs font-mono uppercase tracking-wider text-slate-500 block mb-1">Web Protection</span>
@@ -386,8 +374,7 @@
                 </div>
                 <div class="relative z-10">
                     <h3 class="text-2xl font-bold text-white mb-2">Audit Suspected Endpoints</h3>
-                    <p class="text-sm text-slate-400 max-w-xl">Run suspicious URLs through our structural matrix
-                        analyzer. Checks dots, hyphens, entropy parameters, and keywords.</p>
+                    <p class="text-sm text-slate-400 max-w-xl">Input a single link to retrieve an immediate risk profile, threat score, and key structural parameters.</p>
                 </div>
                 <button onclick="switchView('scanner-view')"
                     class="px-6 py-3.5 bg-cyan hover:bg-cyan-600 text-navy-900 font-semibold rounded-xl shadow-soft active:scale-95 transition-all font-mono shrink-0">
@@ -807,7 +794,18 @@
         <section id="about-view" class="view-container hidden space-y-8 max-w-4xl">
             <div>
                 <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2 font-mono">PhishGuard Methodology</h1>
-                <p class="text-sm text-slate-400">How the machine learning model interprets raw web links.</p>
+                <p class="text-sm text-slate-400">Understanding PhishGuard's goal and execution metrics.</p>
+            </div>
+
+            <!-- System Aim & Objectives -->
+            <div class="glass p-6 rounded-2xl border border-navy-700 space-y-4">
+                <h3 class="text-lg font-bold text-white font-mono">System Aim & Objectives</h3>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    PhishGuard is an intelligent cybersecurity application designed to proactively defend users against social engineering attacks carried out via deceptive web links. 
+                </p>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    The core objective of PhishGuard is to bridge the gap between traditional static domain blocklists and dynamic, newly registered phishing campaigns. By utilizing advanced machine learning algorithms, PhishGuard performs instant lexical audits and structural heuristic checks to detect spoofed brands, look-alike homoglyphs, and high-entropy subdomains. Through the integration of a lightweight browser extension and a low-latency scanning API, PhishGuard intercepts threats in real-time, providing immediate educational feedback and blocking malicious web portals before they can harvest credentials, sensitive personal files, or financial details.
+                </p>
             </div>
 
             <!-- Features explanation grid -->
